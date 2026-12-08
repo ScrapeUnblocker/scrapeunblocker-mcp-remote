@@ -50,7 +50,7 @@ import { registerPluginTools } from "./_lib/pluginTools.js";
 import { registerReadingTools, unresolvedNote, unresolvedOrganicCount } from "./_lib/readingTools.js";
 import { registerScreenshotTool } from "./_lib/screenshotTool.js";
 
-const VERSION = "0.15.0";
+const VERSION = "0.15.1";
 
 /** Served from public/icon.png; MCP clients and directories show it next to the server name. */
 const SERVER_ICON_URL = "https://mcp.scrapeunblocker.com/icon.png";
