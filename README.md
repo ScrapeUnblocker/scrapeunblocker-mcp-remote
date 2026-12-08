@@ -136,6 +136,7 @@ Full walkthrough with screenshots:
 | `fetch_html` | Fetch the fully rendered HTML of a URL. |
 | `browse_page` | Run `steps` on a page in a real browser (search, click, type, paginate), then return the resulting HTML. Not read-only: it acts on the website. |
 | `capture_xhr` | Load a page in a real browser and return the JSON its own API calls received (every XHR/fetch whose URL contains a fragment such as `/api/search`), with optional `steps` to make the page fire the call. For sites that render from a JSON API refusing direct requests. Not read-only when steps act on the site. |
+| `screenshot` | Take a screenshot of a page in a real browser and return it as an image (JPEG by default, or PNG), with its size: the visible window, or the whole page with `full_page` (cut at 16,000 px). Optional `steps` run before the shot. Not read-only when steps act on the site. |
 | `fetch_parsed` | Fetch a page and return AI-parsed structured JSON. |
 | `google_search` | Run a Google search and return the results page as JSON: organic results with real URLs, favicons, sitelinks and ratings, ads, AI Overview, People also ask, related searches with links, knowledge panel, news, videos, local and shopping results. Set `full_urls: true` to get every result's exact page URL: Google gives out the last links up to about 40 seconds after the search, so the call takes that much longer (billed the same). Without it, a result whose link has not come yet has the site's home page as its `url`. |
 | `fetch_markdown` | Fetch a page and return it as clean Markdown: the main content with absolute links, without scripts, styles, navigation or footer. Usually 2-25% the size of the HTML, so it is the cheap way for a model to read a page. |
@@ -159,6 +160,18 @@ Steps are **non-idempotent** - the request runs once and is not retried. If a
 step fails (bad selector, element never appeared), the tool returns an HTTP 422
 result naming the offending step (`step_index`, `action`, `reason`, `selector`)
 plus the page HTML at the point of failure, so you can correct the step.
+
+### Screenshots
+
+`screenshot` returns the page as an MCP image content block plus a line with its
+size in pixels, format and bytes. `full_page` (default `false`) takes the whole
+page instead of the visible window; the API cuts a page longer than 16,000 px,
+and the result says so. `format` is `jpeg` by default: the image goes into the
+model's context, and a page screenshot in JPEG is often half the size of the PNG
+or less while its text stays readable (`png` for lossless text and exact
+colours). Optional `steps` (as for `browse_page`) run before the shot. An image
+over 8,000 px a side or 5 MB encoded (the most the Claude API takes in one image)
+still comes back, with a note that a client may scale it down or refuse it.
 
 ## Deploy (maintainers)
 

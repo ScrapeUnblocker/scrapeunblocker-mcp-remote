@@ -37,6 +37,7 @@ import { emailToKey } from "./_lib/resolveKey.js";
 import {
   rawGetPageSource,
   readPageSource,
+  postPageSource,
   capturedCallsText,
   type CapturedCall,
   formatStepFailure,
@@ -47,8 +48,9 @@ import {
 } from "./_lib/pageSource.js";
 import { registerPluginTools } from "./_lib/pluginTools.js";
 import { registerReadingTools, unresolvedNote, unresolvedOrganicCount } from "./_lib/readingTools.js";
+import { registerScreenshotTool } from "./_lib/screenshotTool.js";
 
-const VERSION = "0.14.4";
+const VERSION = "0.15.0";
 
 /** Served from public/icon.png; MCP clients and directories show it next to the server name. */
 const SERVER_ICON_URL = "https://mcp.scrapeunblocker.com/icon.png";
@@ -492,6 +494,13 @@ function buildServer(apiKey: string | null, app: string, noAccountMessage?: stri
       }
     },
   );
+
+  registerScreenshotTool(server, {
+    post: (params, signal) => postPageSource(apiKey!, baseUrl, params, userAgent, signal),
+    stepSchema,
+    errorText,
+    blocked: () => (client && apiKey ? null : noAccount()),
+  });
 
   server.registerTool(
     "fetch_parsed",

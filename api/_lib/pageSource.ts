@@ -1,6 +1,7 @@
 /**
  * Raw `/getPageSource` calls for what the `scrapeunblocker` npm client does not
- * (yet) model: browser `steps`, `list_elements` and `markdown`.
+ * (yet) model: browser `steps`, `list_elements`, `capture_xhr`, `markdown` and
+ * `screenshot` (image bytes, read by `postPageSource`'s caller).
  *
  * The typed client's `getPageSource` hard-codes its query params and always
  * returns `.text()`, throwing a generic error on any non-2xx. `steps` and
@@ -75,6 +76,25 @@ export async function rawGetPageSource(
     text,
     originStatus: response.headers.get("x-origin-status"),
   };
+}
+
+/**
+ * POST `/getPageSource` and return the response unread, for the screenshot
+ * tool, which reads image bytes and headers. The caller's `signal` sets the
+ * timeout (a screenshot may take up to 90 s at the API).
+ */
+export function postPageSource(
+  apiKey: string,
+  baseUrl: string | undefined,
+  params: RawParams,
+  userAgent: string,
+  signal: AbortSignal,
+): Promise<Response> {
+  return fetch(pageSourceUrl(baseUrl, params), {
+    method: "POST",
+    headers: requestHeaders(apiKey, userAgent),
+    signal,
+  });
 }
 
 /** The SDK client's defaults, so a page read as Markdown gets fetch_html's patience. */
