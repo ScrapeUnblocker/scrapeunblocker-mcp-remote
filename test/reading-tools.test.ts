@@ -34,6 +34,7 @@ interface Recorded {
 let requests: Recorded[] = [];
 let agents: (string | undefined)[] = [];
 let busyAnswers = 0;
+let serpAnswer: unknown = SERP;
 let api: Server;
 let mcp: Server;
 let client: Client;
@@ -45,7 +46,7 @@ function answer(req: IncomingMessage, res: ServerResponse): void {
   agents.push(req.headers["user-agent"]);
   if (url.pathname === "/serpApi") {
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify(SERP));
+    res.end(JSON.stringify(serpAnswer));
   } else if (busyAnswers > 0) {
     busyAnswers -= 1;
     res.writeHead(503, { "content-type": "text/plain" });
@@ -122,6 +123,7 @@ beforeEach(() => {
   requests = [];
   agents = [];
   busyAnswers = 0;
+  serpAnswer = SERP;
 });
 
 test("fetch_markdown asks the API for Markdown, main content only by default", async () => {
@@ -211,6 +213,42 @@ test("search_and_read reads the top results as Markdown", async () => {
 function serpQueries(): Record<string, string>[] {
   return requests.filter((r) => r.path === "/serpApi").map((r) => r.query);
 }
+
+const SERP_UNRESOLVED = {
+  organic: [
+    // Google had not given out this result's page: the site's root with a deeper breadcrumb.
+    { title: "Vilnius", url: "https://wiki.example/", displayedUrl: "https://wiki.example \u203a wiki \u203a Vi...", description: "capital" },
+    { title: "Item", url: "https://shop.example/item", displayedUrl: "https://shop.example \u203a item", description: "first" },
+    { title: "Home", url: "https://other.example/", displayedUrl: "https://other.example", description: "a real home page" },
+    { title: "Redirect", url: "https://www.google.com/goto?url=abc", displayedUrl: "", description: "no site shown" },
+  ],
+};
+
+test("search_and_read skips results whose page Google had not given out yet", async () => {
+  serpAnswer = SERP_UNRESOLVED;
+  const result = await call("search_and_read", { keyword: "capital", results: 2 });
+  assert.deepEqual(
+    pageRequests().map((r) => r.query.url).sort(),
+    ["https://other.example/", "https://shop.example/item"],
+  );
+  assert.ok(result.text.includes("1 higher-ranked result was not read: Google had not given out its page yet"));
+  assert.ok(result.text.includes("## 1. Item\n\nURL: https://shop.example/item"));
+  assert.ok(result.text.includes("## 2. Home\n\nURL: https://other.example/"));
+  assert.ok(result.text.includes("- [Vilnius](https://wiki.example/): capital (page not given out yet; Google shows https://wiki.example \u203a wiki \u203a Vi...)"));
+  assert.ok(result.text.includes("- [Redirect](https://www.google.com/goto?url=abc): no site shown (page not given out yet"));
+});
+
+test("google_search says how many results carry only the site, unless full_urls was set", async () => {
+  serpAnswer = SERP_UNRESOLVED;
+  const quick = await call("google_search", { keyword: "capital" });
+  assert.ok(quick.text.endsWith(
+    "Note: 2 organic results have only the site's home page as `url`: Google had not given out their pages yet " +
+      "(`displayedUrl` shows the page). With full_urls: true every result has its real URL; billed the same, up to about 40 seconds longer.",
+  ));
+  serpAnswer = SERP_UNRESOLVED;
+  const full = await call("google_search", { keyword: "capital", full_urls: true });
+  assert.deepEqual(JSON.parse(full.text), SERP_UNRESOLVED);
+});
 
 test("google_search asks for one page and leaves full_urls out by default", async () => {
   const result = await call("google_search", { keyword: "item price" });

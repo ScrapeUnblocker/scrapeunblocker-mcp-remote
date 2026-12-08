@@ -46,9 +46,9 @@ import {
   noDataExtractedText,
 } from "./_lib/pageSource.js";
 import { registerPluginTools } from "./_lib/pluginTools.js";
-import { registerReadingTools } from "./_lib/readingTools.js";
+import { registerReadingTools, unresolvedNote, unresolvedOrganicCount } from "./_lib/readingTools.js";
 
-const VERSION = "0.14.3";
+const VERSION = "0.14.4";
 
 /** Served from public/icon.png; MCP clients and directories show it next to the server name. */
 const SERVER_ICON_URL = "https://mcp.scrapeunblocker.com/icon.png";
@@ -582,7 +582,10 @@ function buildServer(apiKey: string | null, app: string, noAccountMessage?: stri
           pages_to_check: args.pages_to_check ?? 1,
           full_urls: args.full_urls ? true : undefined,
         });
-        return { content: [{ type: "text", text: JSON.stringify(results, null, 2) }] };
+        const content = [{ type: "text" as const, text: JSON.stringify(results, null, 2) }];
+        const unresolved = args.full_urls ? 0 : unresolvedOrganicCount(results);
+        if (unresolved) content.push({ type: "text" as const, text: unresolvedNote(unresolved) });
+        return { content };
       } catch (err) {
         return { content: [{ type: "text", text: errorText(err) }], isError: true };
       }
