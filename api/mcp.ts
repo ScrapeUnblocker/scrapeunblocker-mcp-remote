@@ -144,6 +144,15 @@ async function authenticate(req: VercelRequest): Promise<AuthOk | AuthNoAccount 
     if (token && oauthConfig() && looksLikeJwt(token)) {
       const verified = await verifyAccessToken(token);
       if (!verified) return { status: 401, error: "invalid_token", challenge: true };
+      if (verified.unverifiedEmail) {
+        return {
+          needsAccount: true,
+          message:
+            "You're signed in, but your email address is not verified yet. Open the verification " +
+            "email from ScrapeUnblocker (or sign in at https://app.scrapeunblocker.com to resend it), " +
+            "then reconnect.",
+        };
+      }
       if (!verified.email) {
         return { status: 403, error: "token has no email claim", challenge: false };
       }

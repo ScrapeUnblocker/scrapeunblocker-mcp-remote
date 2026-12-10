@@ -61,7 +61,8 @@ challenge straight away. Use it with clients that start their OAuth flow only on
 |---------|---------|
 | `AUTH0_ISSUER` | Auth0 issuer URL, e.g. `https://TENANT.auth0.com/` (trailing slash). Enables OAuth together with `MCP_AUDIENCE`. |
 | `MCP_AUDIENCE` | Canonical MCP URI = the Auth0 API Identifier, `https://mcp.scrapeunblocker.com/mcp`. The token `aud` must match this. |
-| `MCP_EMAIL_CLAIM` | Optional namespaced claim carrying the user's email (set by an Auth0 Post-Login Action), e.g. `https://scrapeunblocker.com/email`. Falls back to the standard `email` claim. |
+| `MCP_EMAIL_CLAIM` | Optional namespaced claim carrying the user's email (set by an Auth0 Post-Login Action), e.g. `https://scrapeunblocker.com/email`. Falls back to the standard `email` claim. The address counts only when the token also carries `true` in the matching verified claim: `<MCP_EMAIL_CLAIM>_verified` next to it, `email_verified` next to `email`; an unverified one is asked to verify first. |
+| `MCP_EMAIL_VERIFIED_CLAIM` | Optional name of the verified claim for `MCP_EMAIL_CLAIM`, when it is not `<MCP_EMAIL_CLAIM>_verified`. |
 | `MCP_RESOURCE_METADATA_URL` | Optional override for the RFC 9728 metadata URL advertised in `WWW-Authenticate`. |
 | `UTILS_API_BASE_URL` | utils-api base for the `email_to_key` lookup, e.g. `https://utils-api.scrapeunblocker.com`. |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` | IAM creds (SigV4, `execute-api`) for calling utils-api. |

@@ -46,14 +46,40 @@ export function looksLikeJwt(token: string): boolean {
 
 export interface VerifiedToken {
   sub?: string;
+  /** Set only when the token also says the address is verified. */
   email?: string;
+  /** The token names an address but does not say it is verified. */
+  unverifiedEmail?: boolean;
 }
 
 /**
- * Verify an Auth0 access token and pull the user's email. Returns null on any
- * failure (bad signature, wrong issuer/audience, expired, no OAuth configured).
- * The email comes from a namespaced custom claim (MCP_EMAIL_CLAIM, set by an
- * Auth0 Post-Login Action) or the standard `email` claim.
+ * The email a token vouches for. Anyone can sign up with a password under someone else's
+ * address, and the key is looked up by address, so an address counts only when the token
+ * carries `true` in the matching verified claim: `<MCP_EMAIL_CLAIM>_verified` (or
+ * MCP_EMAIL_VERIFIED_CLAIM) next to the namespaced claim, `email_verified` next to `email`.
+ */
+export function emailFromClaims(
+  payload: Record<string, unknown>,
+  emailClaim: string | undefined = process.env.MCP_EMAIL_CLAIM,
+  verifiedClaim: string | undefined = process.env.MCP_EMAIL_VERIFIED_CLAIM,
+): { email?: string; unverifiedEmail?: boolean } {
+  let email: unknown;
+  let verified: unknown;
+  if (emailClaim && typeof payload[emailClaim] === "string" && payload[emailClaim]) {
+    email = payload[emailClaim];
+    verified = payload[verifiedClaim || `${emailClaim}_verified`];
+  } else if (typeof payload.email === "string" && payload.email) {
+    email = payload.email;
+    verified = payload.email_verified;
+  }
+  if (typeof email !== "string") return {};
+  return verified === true ? { email } : { unverifiedEmail: true };
+}
+
+/**
+ * Verify an Auth0 access token and pull the user's verified email (emailFromClaims).
+ * Returns null on any failure (bad signature, wrong issuer/audience, expired, no
+ * OAuth configured).
  */
 export async function verifyAccessToken(token: string): Promise<VerifiedToken | null> {
   const cfg = oauthConfig();
@@ -63,13 +89,9 @@ export async function verifyAccessToken(token: string): Promise<VerifiedToken | 
       issuer: cfg.issuer,
       audience: cfg.audience,
     });
-    const claim = process.env.MCP_EMAIL_CLAIM;
-    const fromClaim =
-      claim && typeof payload[claim] === "string" ? (payload[claim] as string) : undefined;
-    const email = fromClaim || (typeof payload.email === "string" ? payload.email : undefined);
     return {
       sub: typeof payload.sub === "string" ? payload.sub : undefined,
-      email,
+      ...emailFromClaims(payload),
     };
   } catch {
     return null;
