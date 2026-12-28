@@ -15,7 +15,7 @@ interface EmailToKeyResponse {
 }
 
 export async function emailToKey(email: string): Promise<string | null> {
-  const baseUrl = process.env.UTILS_API_BASE_URL || "https://utils-api.scrapeunblocker.com";
+  const baseUrl = process.env.UTILS_API_BASE_URL || "https://utils.scrapeunblocker.com";
   const accessKeyId = process.env.AWS_ACCESS_KEY_ID || "";
   const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "";
   const sessionToken = process.env.AWS_SESSION_TOKEN || undefined;
